@@ -1,0 +1,428 @@
+[
+  {
+    "name": "Sistema Confirmacion Citas - Agente Slack",
+    "active": false,
+    "nodes": [
+      {
+        "parameters": {
+          "trigger": [
+            "message",
+            "file_share"
+          ],
+          "watchWorkspace": true,
+          "options": {}
+        },
+        "name": "Slack Trigger",
+        "type": "n8n-nodes-base.slackTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          300
+        ],
+        "webhookId": "cb3c3eeb-ed29-4850-93d4-8d5555a194a4",
+        "credentials": {
+          "slackApi": {
+            "id": "cred-slack-trigger",
+            "name": "Slack CUY5132 (Trigger)"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const body = $input.item.json;\nconst event = body.event || {};\nconst text = event.text || '';\nconst files = event.files || [];\nconst audioFile = files.find(f => (f.mimetype || '').startsWith('audio/'));\n\nreturn [{\n  json: {\n    channel: event.channel,\n    user: event.user,\n    text,\n    has_audio: !!audioFile,\n    file_url: audioFile ? audioFile.url_private_download : null,\n    file_mimetype: audioFile ? audioFile.mimetype : null\n  }\n}];"
+        },
+        "name": "Parse Slack Event",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "cond-audio",
+                "leftValue": "={{$json.has_audio}}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "name": "Es Audio?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          440,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "method": "GET",
+          "url": "={{$json.file_url}}",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "slackApi",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "name": "Descargar Audio Slack",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          660,
+          180
+        ],
+        "credentials": {
+          "slackApi": {
+            "id": "cred-slack-download",
+            "name": "Slack CUY5132 (Descargar Audio)"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const binary = $input.item.binary.data;\nconst base64 = binary.data;\nconst mimetype = $json.file_mimetype || 'audio/ogg';\nlet format = 'ogg';\nif (mimetype.includes('mp3') || mimetype.includes('mpeg')) format = 'mp3';\nelse if (mimetype.includes('wav')) format = 'wav';\nelse if (mimetype.includes('mp4') || mimetype.includes('m4a')) format = 'mp4';\n\nreturn [{\n  json: {\n    channel: $('Parse Slack Event').item.json.channel,\n    openrouter_body: {\n      model: 'openai/gpt-audio',\n      modalities: ['text'],\n      messages: [\n        { role: 'system', content: 'Transcribe el siguiente audio a texto en espanol. Responde SOLO con la transcripcion literal, sin comentarios adicionales.' },\n        { role: 'user', content: [\n            { type: 'input_audio', input_audio: { data: base64, format } }\n        ]}\n      ]\n    }\n  }\n}];"
+        },
+        "name": "Preparar Payload Transcripcion",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          880,
+          180
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://openrouter.ai/api/v1/chat/completions",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.openrouter_body) }}",
+          "options": {}
+        },
+        "name": "OpenRouter Transcribir",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1100,
+          180
+        ],
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "cred-openrouter-audio",
+            "name": "OpenRouter Audio (TTS/STT) CUY5132"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const resp = $json;\nconst text = (resp.choices && resp.choices[0] && resp.choices[0].message && resp.choices[0].message.content) || '';\nreturn [{ json: { channel: $('Preparar Payload Transcripcion').item.json.channel, message_text: text } }];"
+        },
+        "name": "Extraer Transcripcion",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1320,
+          180
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "return [{ json: { channel: $json.channel, message_text: $json.text } }];"
+        },
+        "name": "Usar Texto Directo",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          660,
+          420
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const text = $json.message_text || '';\nconst match = text.match(/\\b(\\d{3,4})\\b/);\nreturn [{ json: { channel: $json.channel, message_text: text, anexo: match ? match[1] : '0000' } }];"
+        },
+        "name": "Extraer Anexo",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1540,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "method": "GET",
+          "url": "=http://172.31.35.70:8081/citas/{{$json.anexo}}",
+          "options": {
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          }
+        },
+        "name": "Consultar Citas API",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1760,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const cita = $json.error ? null : $json;\nconst prev = $('Extraer Anexo').item.json;\nreturn [{ json: { channel: prev.channel, message_text: prev.message_text, cita_info: cita } }];"
+        },
+        "name": "Preparar Contexto Agente",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1980,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://openrouter.ai/api/v1/chat/completions",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-4o-mini', messages: [ { role: 'system', content: 'Eres el asistente virtual de la Clinica Regional Salud Integral. Ayudas a pacientes a consultar y confirmar sus citas medicas por Slack. Responde en espanol, breve y claro. Si tienes datos de la cita, usalos para responder con precision. Si no hay cita encontrada, indicalo amablemente.' }, { role: 'user', content: $json.message_text + '\\n\\nDatos de la cita (si existen): ' + JSON.stringify($json.cita_info) } ] }) }}",
+          "options": {}
+        },
+        "name": "OpenRouter Agente IA",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2200,
+          300
+        ],
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "cred-openrouter-llm",
+            "name": "OpenRouter Agente IA CUY5132"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const resp = $json;\nconst reply = (resp.choices && resp.choices[0] && resp.choices[0].message && resp.choices[0].message.content) || 'No pude generar una respuesta.';\nreturn [{ json: { channel: $('Preparar Contexto Agente').item.json.channel, reply_text: reply } }];"
+        },
+        "name": "Extraer Respuesta Final",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2420,
+          300
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "message",
+          "operation": "post",
+          "select": "channel",
+          "channelId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{$json.channel}}"
+          },
+          "text": "={{$json.reply_text}}",
+          "otherOptions": {}
+        },
+        "name": "Responder en Slack",
+        "type": "n8n-nodes-base.slack",
+        "typeVersion": 2.3,
+        "position": [
+          2640,
+          300
+        ],
+        "credentials": {
+          "slackApi": {
+            "id": "cred-slack-post",
+            "name": "Slack CUY5132 (Responder)"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Slack Trigger": {
+        "main": [
+          [
+            {
+              "node": "Parse Slack Event",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse Slack Event": {
+        "main": [
+          [
+            {
+              "node": "Es Audio?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Es Audio?": {
+        "main": [
+          [
+            {
+              "node": "Descargar Audio Slack",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Usar Texto Directo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Descargar Audio Slack": {
+        "main": [
+          [
+            {
+              "node": "Preparar Payload Transcripcion",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar Payload Transcripcion": {
+        "main": [
+          [
+            {
+              "node": "OpenRouter Transcribir",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Transcribir": {
+        "main": [
+          [
+            {
+              "node": "Extraer Transcripcion",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Transcripcion": {
+        "main": [
+          [
+            {
+              "node": "Extraer Anexo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Usar Texto Directo": {
+        "main": [
+          [
+            {
+              "node": "Extraer Anexo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Anexo": {
+        "main": [
+          [
+            {
+              "node": "Consultar Citas API",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Consultar Citas API": {
+        "main": [
+          [
+            {
+              "node": "Preparar Contexto Agente",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar Contexto Agente": {
+        "main": [
+          [
+            {
+              "node": "OpenRouter Agente IA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenRouter Agente IA": {
+        "main": [
+          [
+            {
+              "node": "Extraer Respuesta Final",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extraer Respuesta Final": {
+        "main": [
+          [
+            {
+              "node": "Responder en Slack",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "id": "937f5ffb-1878-4cfa-b729-280630ecffa0"
+  }
+]

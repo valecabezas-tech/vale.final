@@ -1,0 +1,4 @@
+anexo,paciente,especialidad,fecha,hora,audio_especialidad
+1001,Juan Perez,Cardiologia,2025-12-15,09:30,custom/esp_cardiologia
+1002,Maria Gonzalez,Dermatologia,2025-12-15,11:00,custom/esp_dermatologia
+1003,Pedro Soto,Traumatologia,2025-12-16,08:15,custom/esp_traumatologia

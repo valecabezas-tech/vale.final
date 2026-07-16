@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="770" viewBox="0 0 1300 770" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/>
+    </marker>
+  </defs>
+
+  <rect width="1300" height="770" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="650" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1a1a1a">Arquitectura Cloud - Sistema de Confirmación de Citas (CUY5132)</text>
+  <text x="650" y="56" text-anchor="middle" font-size="13" fill="#555">AWS · Región us-east-1 · VPC por defecto</text>
+
+  <!-- Internet actors -->
+  <g>
+    <rect x="40" y="90" width="230" height="70" rx="10" fill="#eef4ff" stroke="#3b6bd6" stroke-width="1.5"/>
+    <text x="155" y="118" text-anchor="middle" font-size="14" font-weight="600" fill="#1a3a7a">Paciente</text>
+    <text x="155" y="138" text-anchor="middle" font-size="12" fill="#333">Softphone SIP (Zoiper)</text>
+    <text x="155" y="153" text-anchor="middle" font-size="11" fill="#666">TLS 5061 / RTP 10000-20000</text>
+  </g>
+
+  <g>
+    <rect x="1030" y="90" width="230" height="70" rx="10" fill="#f3eefc" stroke="#7b3fc4" stroke-width="1.5"/>
+    <text x="1145" y="118" text-anchor="middle" font-size="14" font-weight="600" fill="#4a1f80">Slack Workspace</text>
+    <text x="1145" y="138" text-anchor="middle" font-size="12" fill="#333">Mensaje / Nota de voz</text>
+    <text x="1145" y="153" text-anchor="middle" font-size="11" fill="#666">Events API (HTTPS webhook)</text>
+  </g>
+
+  <text x="650" y="120" text-anchor="middle" font-size="15" font-weight="700" fill="#333">INTERNET</text>
+
+  <!-- VPC boundary -->
+  <rect x="40" y="200" width="1220" height="480" rx="14" fill="#fbfcfe" stroke="#8a94a6" stroke-width="2" stroke-dasharray="8,5"/>
+  <text x="60" y="225" font-size="14" font-weight="700" fill="#444">VPC (Default) — AWS Academy Lab · 339712779812</text>
+
+  <!-- SBC box -->
+  <g>
+    <rect x="70" y="245" width="330" height="220" rx="10" fill="#fff4ea" stroke="#c9741c" stroke-width="1.5"/>
+    <text x="235" y="270" text-anchor="middle" font-size="15" font-weight="700" fill="#8a4b0f">SBC-ET (Kamailio 5.7)</text>
+    <text x="235" y="288" text-anchor="middle" font-size="11" fill="#555">t3.small</text>
+    <text x="90" y="310" font-size="11.5" fill="#333">Pública: 54.92.129.136</text>
+    <text x="90" y="326" font-size="11.5" fill="#333">Privada: 172.31.47.20</text>
+    <line x1="90" y1="336" x2="380" y2="336" stroke="#ddb490"/>
+    <text x="90" y="354" font-size="11.5" fill="#333">• Proxy SIP (bind privado + advertise público)</text>
+    <text x="90" y="370" font-size="11.5" fill="#333">• TLS 5061 (cert. propio) · UDP/TCP 5060</text>
+    <text x="90" y="386" font-size="11.5" fill="#333">• topoh: ocultamiento de topología</text>
+    <text x="90" y="402" font-size="11.5" fill="#333">• Enruta TODO tráfico → PBX privada</text>
+    <text x="90" y="422" font-size="11" fill="#8a4b0f" font-weight="600">SG: 5061/TCP público · 22 solo admin</text>
+    <text x="90" y="438" font-size="11" fill="#8a4b0f" font-weight="600">RTP directo cliente↔PBX (SG PBX permite IP cliente)</text>
+  </g>
+
+  <!-- PBX box -->
+  <g>
+    <rect x="470" y="245" width="360" height="330" rx="10" fill="#eaf6ec" stroke="#2f8f4e" stroke-width="1.5"/>
+    <text x="650" y="270" text-anchor="middle" font-size="15" font-weight="700" fill="#1f6b36">PBX-ET (Asterisk / FreePBX 17)</text>
+    <text x="650" y="288" text-anchor="middle" font-size="11" fill="#555">t3.medium — SIN acceso público directo</text>
+    <text x="490" y="310" font-size="11.5" fill="#333">Privada: 172.31.35.70</text>
+    <line x1="490" y1="320" x2="810" y2="320" stroke="#a8d9b3"/>
+    <text x="490" y="340" font-size="11.5" fill="#333">• Extensión PJSIP 1001 (softphone de prueba)</text>
+    <text x="490" y="356" font-size="11.5" fill="#333">• Dialplan: exten 7000 → confirmacion-citas</text>
+    <text x="490" y="372" font-size="11.5" fill="#333">• AGI confirmar_cita.agi (Python):</text>
+    <text x="505" y="388" font-size="11" fill="#555">Answer → locuta cita → captura DTMF (1/2/3)</text>
+    <text x="505" y="403" font-size="11" fill="#555">→ registra en resultados.csv → log</text>
+    <text x="490" y="423" font-size="11.5" fill="#333">• citas.csv / resultados.csv (datos de citas)</text>
+    <rect x="490" y="435" width="320" height="50" rx="6" fill="#dff0e2" stroke="#2f8f4e"/>
+    <text x="650" y="452" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f6b36">Citas API (Python HTTP :8081)</text>
+    <text x="650" y="468" text-anchor="middle" font-size="10.5" fill="#333">GET /citas/&lt;anexo&gt; · solo accesible desde n8n</text>
+    <text x="490" y="510" font-size="11" fill="#1f6b36" font-weight="600">SG: SIP/RTP solo desde SBC (grupo) + admin</text>
+    <text x="490" y="526" font-size="11" fill="#1f6b36" font-weight="600">UFW: 8081/tcp solo desde IP privada de n8n</text>
+    <text x="490" y="546" font-size="11" fill="#555">FreePBX web (80/443) — administración</text>
+    <text x="490" y="562" font-size="11" fill="#555">RTP 10000-20000/udp</text>
+  </g>
+
+  <!-- n8n box -->
+  <g>
+    <rect x="900" y="245" width="330" height="330" rx="10" fill="#eef1fc" stroke="#3b4fc4" stroke-width="1.5"/>
+    <text x="1065" y="270" text-anchor="middle" font-size="15" font-weight="700" fill="#22308f">n8n-ET (Docker)</text>
+    <text x="1065" y="288" text-anchor="middle" font-size="11" fill="#555">t3.small</text>
+    <text x="920" y="310" font-size="11.5" fill="#333">Pública: 100.60.95.213</text>
+    <text x="920" y="326" font-size="11.5" fill="#333">Privada: 172.31.41.106</text>
+    <text x="920" y="342" font-size="11" fill="#333">cuy-et-vale-seba.duckdns.org (DNS)</text>
+    <line x1="920" y1="352" x2="1210" y2="352" stroke="#b7c0ee"/>
+    <rect x="920" y="364" width="290" height="28" rx="5" fill="#dfe4fb"/>
+    <text x="1065" y="382" text-anchor="middle" font-size="11" font-weight="600" fill="#22308f">Caddy — reverse proxy + TLS (Let's Encrypt)</text>
+    <rect x="920" y="398" width="290" height="28" rx="5" fill="#dfe4fb"/>
+    <text x="1065" y="416" text-anchor="middle" font-size="11" font-weight="600" fill="#22308f">n8n — workflow "Confirmación Citas / Slack"</text>
+    <rect x="920" y="432" width="290" height="28" rx="5" fill="#dfe4fb"/>
+    <text x="1065" y="450" text-anchor="middle" font-size="11" font-weight="600" fill="#22308f">PostgreSQL 16 (persistencia de n8n)</text>
+    <text x="920" y="480" font-size="11" fill="#333">Flujo: Slack Trigger → parseo → audio?</text>
+    <text x="920" y="496" font-size="11" fill="#333">→ OpenRouter (STT) → Citas API → OpenRouter</text>
+    <text x="920" y="512" font-size="11" fill="#333">(Agente IA) → respuesta a Slack</text>
+    <text x="920" y="536" font-size="11" fill="#22308f" font-weight="600">SG: 80/443/5678/22 públicos</text>
+  </g>
+
+  <!-- External services -->
+  <rect x="470" y="620" width="360" height="55" rx="10" fill="#f7f2e3" stroke="#9c7c1b" stroke-width="1.5"/>
+  <text x="650" y="643" text-anchor="middle" font-size="13" font-weight="700" fill="#6b5313">OpenRouter API (externo)</text>
+  <text x="650" y="660" text-anchor="middle" font-size="10.5" fill="#333">openai/gpt-audio (STT) · openai/gpt-4o-mini (Agente IA)</text>
+
+  <!-- Arrows -->
+  <!-- Paciente -> SBC -->
+  <path d="M155,160 L 200,245" stroke="#333" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="168" y="185" font-size="10.5" fill="#333">SIP/TLS 5061</text>
+
+  <!-- SBC -> PBX -->
+  <path d="M400,340 L 470,340" stroke="#b3261e" stroke-width="2.2" fill="none" marker-end="url(#arrowRed)"/>
+  <text x="405" y="332" font-size="10.5" fill="#b3261e" font-weight="600">SIP privado (solo SG-SBC)</text>
+
+  <!-- Slack -> n8n (incoming webhook) -->
+  <path d="M1090,160 L 1010,245" stroke="#333" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="1000" y="192" text-anchor="middle" font-size="10.5" fill="#333">HTTPS webhook</text>
+
+  <!-- n8n -> PBX (citas API) -->
+  <path d="M900,460 L 815,460" stroke="#3b4fc4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="857" y="425" text-anchor="middle" font-size="10.5" fill="#3b4fc4">GET /citas (privado :8081)</text>
+
+  <!-- n8n -> OpenRouter -->
+  <path d="M960,575 L 780,620" stroke="#9c7c1b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="900" y="600" font-size="10.5" fill="#9c7c1b">HTTPS API</text>
+
+  <!-- n8n -> Slack (respuesta) -->
+  <path d="M1200,245 L 1225,160" stroke="#7b3fc4" stroke-width="1.6" fill="none" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="1290" y="192" text-anchor="end" font-size="10.5" fill="#7b3fc4">chat.postMessage</text>
+
+  <!-- Legend -->
+  <g transform="translate(60,705)">
+    <rect x="0" y="0" width="16" height="16" fill="#fff4ea" stroke="#c9741c"/>
+    <text x="22" y="13" font-size="12" fill="#333">Perímetro público (SBC)</text>
+    <rect x="230" y="0" width="16" height="16" fill="#eaf6ec" stroke="#2f8f4e"/>
+    <text x="252" y="13" font-size="12" fill="#333">Zona aislada / privada (PBX)</text>
+    <rect x="480" y="0" width="16" height="16" fill="#eef1fc" stroke="#3b4fc4"/>
+    <text x="502" y="13" font-size="12" fill="#333">Automatización (n8n)</text>
+    <rect x="700" y="0" width="16" height="16" fill="#f7f2e3" stroke="#9c7c1b"/>
+    <text x="722" y="13" font-size="12" fill="#333">Servicios externos (IA)</text>
+  </g>
+  <text x="1240" y="755" text-anchor="end" font-size="9.5" fill="#999">Generado automáticamente — estado real de la infraestructura desplegada</text>
+</svg>

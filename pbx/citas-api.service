@@ -1,0 +1,14 @@
+[Unit]
+Description=Citas API - Sistema de Confirmacion de Citas CUY5132
+After=network.target
+
+[Service]
+Type=simple
+User=asterisk
+Group=asterisk
+ExecStart=/usr/bin/python3 /opt/citas_api/citas_api.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
